@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Card Collector</title>
+  <meta name="theme-color" content="#0f172a">
+  
+  <style>
+:root {
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --surface2: #334155;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --accent-hover: #0ea5e9;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --border: #475569;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  padding-bottom: 2rem;
+}
+
+header {
+  padding: 1.5rem 1rem 1rem;
+  text-align: center;
+  background: linear-gradient(180deg, #1e293b 0%, var(--bg) 100%);
+}
+
+header h1 { margin: 0; font-size: 1.8rem; }
+.subtitle { color: var(--muted); margin: 0.25rem 0 0; font-size: 0.9rem; }
+
+nav {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid var(--border);
+}
+
+nav button {
+  flex: 1;
+  background: var(--surface2);
+  color: var(--text);
+  border: none;
+  padding: 0.6rem;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+nav button.active, nav button:hover {
+  background: var(--accent);
+  color: #0f172a;
+  font-weight: 600;
+}
+
+main { padding: 1rem; max-width: 900px; margin: 0 auto; }
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 1rem;
+}
+
+.card-item {
+  background: var(--surface);
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.card-item:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
+
+.card-item img {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+  background: #000;
+  display: block;
+}
+
+.card-info { padding: 0.75rem; }
+.card-info h3 { margin: 0 0 0.25rem; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-info .price { color: var(--accent); font-weight: 600; }
+.card-info .meta { color: var(--muted); font-size: 0.8rem; }
+
+form { display: flex; flex-direction: column; gap: 0.75rem; max-width: 500px; }
+label { font-size: 0.85rem; color: var(--muted); }
+input, textarea, select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  font-size: 1rem;
+}
+textarea { min-height: 80px; resize: vertical; }
+button.primary, .btn {
+  background: var(--accent);
+  color: #0f172a;
+  border: none;
+  padding: 0.7rem 1.2rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 1rem;
+}
+button.primary:hover, .btn:hover { background: var(--accent-hover); }
+button.secondary { background: var(--surface2); color: var(--text); }
+button.danger { background: var(--danger); color: white; }
+
+.photo-preview {
+  max-width: 200px;
+  max-height: 280px;
+  border-radius: 8px;
+  margin-top: 0.5rem;
+  border: 1px solid var(--border);
+}
+
+.empty { text-align: center; color: var(--muted); padding: 3rem 1rem; }
+
+.modal {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100;
+  padding: 1rem;
+}
+.modal.hidden { display: none; }
+.modal-content {
+  background: var(--surface);
+  border-radius: 12px;
+  max-width: 500px;
+  width: 100%;
+  max-height: 90vh;
+  overflow: auto;
+  padding: 1.5rem;
+  position: relative;
+}
+.close { position: absolute; top: 0.75rem; right: 1rem; font-size: 1.5rem; cursor: pointer; }
+
+.sales-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 1rem 0; }
+.sales-table th, .sales-table td { padding: 0.4rem 0.5rem; text-align: left; border-bottom: 1px solid var(--border); }
+.sales-table th { color: var(--muted); font-weight: 500; }
+
+.stats { background: var(--surface2); padding: 1rem; border-radius: 8px; margin: 1rem 0; }
+.stats .big { font-size: 1.6rem; font-weight: 700; color: var(--success); }
+
+.settings-section { margin-bottom: 1.5rem; }
+.help { font-size: 0.8rem; color: var(--muted); margin-top: 0.25rem; }
+</style>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🃏</text></svg>">
+</head>
+<body>
+  <header>
+    <h1>🃏 Card Collector</h1>
+    <p class="subtitle">Store your cards offline & online with eBay market averages</p>
+  </header>
+
+  <nav>
+    <button id="nav-collection" class="active">Collection</button>
+    <button id="nav-add">Add Card</button>
+    <button id="nav-settings">Settings</button>
+  </nav>
+
+  <main id="app">
+    <!-- Views injected by JS -->
+  </main>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-content">
+      <span class="close">&times;</span>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+// Card Collector App
+// Offline-first with IndexedDB. eBay sold prices via third-party API (Soldgraph or similar).
+
+const DB_NAME = 'CardCollectorDB';
+const DB_VERSION = 1;
+const STORE = 'cards';
+
+let db = null;
+let currentView = 'collection';
+let cards = [];
+
+// ---------- IndexedDB ----------
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE)) {
+        d.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+      }
+    };
+    req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function getAllCards() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const store = tx.objectStore(STORE);
+    const req = store.getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function saveCard(card) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    const req = card.id ? store.put(card) : store.add(card);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function deleteCard(id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// ---------- Weighted Average ----------
+function calculateWeightedAverage(sales) {
+  // sales: array of { price: number, isAuction: boolean } sorted most recent first
+  if (!sales || sales.length === 0) return null;
+  const limited = sales.slice(0, 10);
+  let totalWeight = 0;
+  let weightedSum = 0;
+
+  limited.forEach((sale, i) => {
+    let baseWeight = i < 5 ? (5 - i) : 0.5; // 5,4,3,2,1 then 0.5 for older
+    if (sale.isAuction) baseWeight *= 0.5; // auctions weighted less
+    totalWeight += baseWeight;
+    weightedSum += sale.price * baseWeight;
+  });
+
+  return totalWeight > 0 ? +(weightedSum / totalWeight).toFixed(2) : null;
+}
+
+// ---------- eBay Fetch (Soldgraph example) ----------
+async function fetchEbaySold(query, apiKey) {
+  if (!apiKey) throw new Error('API key required. Get a free key at soldgraph.com');
+  const url = `https://api.soldgraph.com/v1/ebay/sold?q=${encodeURIComponent(query)}&count=20`;
+  const res = await fetch(url, {
+    headers: { 'Authorization': `Bearer ${apiKey}` }
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`eBay API error: ${res.status} ${err.slice(0, 200)}`);
+  }
+  const data = await res.json();
+  // Adapt based on actual Soldgraph response shape (common: data.results or data.items)
+  const items = data.results || data.items || data.data || [];
+  return items.slice(0, 10).map(item => ({
+    price: parseFloat(item.price || item.soldPrice || item.sold_price || 0),
+    isAuction: /auction/i.test(item.format || item.buyingFormat || item.listingType || ''),
+    title: item.title || '',
+    date: item.soldDate || item.endTime || item.date || '',
+    url: item.url || item.link || ''
+  })).filter(s => s.price > 0);
+}
+
+// ---------- Views ----------
+function render() {
+  const main = document.getElementById('app');
+  if (currentView === 'collection') renderCollection(main);
+  else if (currentView === 'add') renderAdd(main);
+  else if (currentView === 'settings') renderSettings(main);
+}
+
+function renderCollection(el) {
+  if (cards.length === 0) {
+    el.innerHTML = `<div class="empty"><h2>No cards yet</h2><p>Add your first card to start tracking values.</p></div>`;
+    return;
+  }
+  const total = cards.reduce((sum, c) => sum + (c.marketPrice || c.purchasePrice || 0), 0);
+  el.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+      <h2>My Collection (${cards.length})</h2>
+      <div style="text-align:right"><div class="muted">Est. Value</div><strong>$${total.toFixed(2)}</strong></div>
+    </div>
+    <div class="card-grid">
+      ${cards.map(c => `
+        <div class="card-item" data-id="${c.id}">
+          ${c.photo ? `<img src="${c.photo}" alt="${escapeHtml(c.name)}">` : '<div style="height:200px;background:#111;display:flex;align-items:center;justify-content:center;color:#666;">No Photo</div>'}
+          <div class="card-info">
+            <h3>${escapeHtml(c.name)}</h3>
+            <div class="price">${c.marketPrice ? '$' + c.marketPrice.toFixed(2) : (c.purchasePrice ? '$' + c.purchasePrice : '—')}</div>
+            <div class="meta">${escapeHtml(c.set || '')} ${c.number ? '#'+c.number : ''}</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  el.querySelectorAll('.card-item').forEach(item => {
+    item.onclick = () => showCardDetail(+item.dataset.id);
+  });
+}
+
+function renderAdd(el, editCard = null) {
+  el.innerHTML = `
+    <h2>${editCard ? 'Edit Card' : 'Add New Card'}</h2>
+    <form id="card-form">
+      <div>
+        <label>Card Name / Title *</label>
+        <input name="name" required value="${escapeHtml(editCard?.name || '')}">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+        <div><label>Set</label><input name="set" value="${escapeHtml(editCard?.set || '')}"></div>
+        <div><label>Number</label><input name="number" value="${escapeHtml(editCard?.number || '')}"></div>
+      </div>
+      <div>
+        <label>Condition</label>
+        <select name="condition">
+          ${['Raw','Near Mint','PSA 10','PSA 9','PSA 8','BGS 10','BGS 9.5','CGC 10','Other'].map(o => 
+            `<option ${editCard?.condition === o ? 'selected' : ''}>${o}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label>Purchase Price ($)</label>
+        <input name="purchasePrice" type="number" step="0.01" value="${editCard?.purchasePrice || ''}">
+      </div>
+      <div>
+        <label>Notes</label>
+        <textarea name="notes">${escapeHtml(editCard?.notes || '')}</textarea>
+      </div>
+      <div>
+        <label>Photo of Card</label>
+        <input type="file" name="photo" accept="image/*">
+        ${editCard?.photo ? `<img class="photo-preview" src="${editCard.photo}">` : ''}
+      </div>
+      <div style="display:flex;gap:0.5rem;">
+        <button type="submit" class="primary">${editCard ? 'Update' : 'Save Card'}</button>
+        ${editCard ? `<button type="button" class="secondary" id="cancel-edit">Cancel</button>` : ''}
+      </div>
+    </form>
+  `;
+
+  const form = el.querySelector('#card-form');
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const card = {
+      id: editCard?.id,
+      name: fd.get('name'),
+      set: fd.get('set'),
+      number: fd.get('number'),
+      condition: fd.get('condition'),
+      purchasePrice: parseFloat(fd.get('purchasePrice')) || null,
+      notes: fd.get('notes'),
+      marketPrice: editCard?.marketPrice || null,
+      lastSales: editCard?.lastSales || null,
+      updated: new Date().toISOString()
+    };
+    const file = fd.get('photo');
+    if (file && file.size) {
+      card.photo = await fileToDataURL(file);
+    } else if (editCard?.photo) {
+      card.photo = editCard.photo;
+    }
+    await saveCard(card);
+    cards = await getAllCards();
+    currentView = 'collection';
+    render();
+    updateNav();
+  };
+  if (editCard) {
+    el.querySelector('#cancel-edit').onclick = () => { currentView = 'collection'; render(); updateNav(); };
+  }
+}
+
+function renderSettings(el) {
+  const apiKey = localStorage.getItem('ebayApiKey') || '';
+  el.innerHTML = `
+    <h2>Settings</h2>
+    <div class="settings-section">
+      <label>eBay Sold Prices API Key (Soldgraph)</label>
+      <input id="api-key" type="password" value="${escapeHtml(apiKey)}" placeholder="Bearer key from soldgraph.com">
+      <p class="help">Get a free key (100 req/month) at <a href="https://soldgraph.com" target="_blank" style="color:var(--accent)">soldgraph.com</a>. Used only to fetch last sold listings. Stored locally in your browser.</p>
+      <button class="btn" id="save-key" style="margin-top:0.5rem;">Save Key</button>
+    </div>
+    <div class="settings-section">
+      <h3>Data</h3>
+      <button class="btn secondary" id="export">Export Collection (JSON)</button>
+      <button class="btn secondary" id="import-btn">Import Collection</button>
+      <input type="file" id="import-file" accept=".json" style="display:none">
+      <p class="help">All data stays on this device. Export regularly for backup.</p>
+    </div>
+    <div class="settings-section">
+      <h3>About Weighting</h3>
+      <p>Market average uses the last 10 eBay sales. The 5 most recent sales receive weights 5→1. Older sales get weight 0.5. Auction sales have their weight halved. This emphasizes recent fixed-price sales.</p>
+    </div>
+  `;
+  el.querySelector('#save-key').onclick = () => {
+    localStorage.setItem('ebayApiKey', el.querySelector('#api-key').value.trim());
+    alert('API key saved locally.');
+  };
+  el.querySelector('#export').onclick = exportData;
+  el.querySelector('#import-btn').onclick = () => el.querySelector('#import-file').click();
+  el.querySelector('#import-file').onchange = importData;
+}
+
+async function showCardDetail(id) {
+  const card = cards.find(c => c.id === id);
+  if (!card) return;
+  const modal = document.getElementById('modal');
+  const body = document.getElementById('modal-body');
+  const apiKey = localStorage.getItem('ebayApiKey') || '';
+
+  let salesHtml = '';
+  if (card.lastSales && card.lastSales.length) {
+    salesHtml = `
+      <table class="sales-table">
+        <tr><th>#</th><th>Price</th><th>Type</th><th>Date</th></tr>
+        ${card.lastSales.map((s,i) => `<tr><td>${i+1}</td><td>$${s.price.toFixed(2)}</td><td>${s.isAuction?'Auction':'BIN'}</td><td>${s.date||''}</td></tr>`).join('')}
+      </table>
+    `;
+  }
+
+  body.innerHTML = `
+    ${card.photo ? `<img src="${card.photo}" style="width:100%;max-height:300px;object-fit:contain;border-radius:8px;background:#000;">` : ''}
+    <h2 style="margin:0.75rem 0 0.25rem;">${escapeHtml(card.name)}</h2>
+    <p class="muted">${escapeHtml(card.set || '')} ${card.number ? '#'+card.number : ''} · ${escapeHtml(card.condition || '')}</p>
+    <div class="stats">
+      <div>Purchase: ${card.purchasePrice ? '$'+card.purchasePrice.toFixed(2) : '—'}</div>
+      <div>Market Avg (weighted): <span class="big">${card.marketPrice ? '$'+card.marketPrice.toFixed(2) : '—'}</span></div>
+      ${card.lastUpdated ? `<div class="muted" style="font-size:0.8rem;">Last checked: ${new Date(card.lastUpdated).toLocaleString()}</div>` : ''}
+    </div>
+    ${salesHtml}
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:1rem;">
+      <button class="btn" id="refresh-ebay">Refresh eBay Avg</button>
+      <button class="btn secondary" id="edit-card">Edit</button>
+      <button class="btn danger" id="delete-card">Delete</button>
+    </div>
+    <div id="ebay-status" style="margin-top:0.75rem;font-size:0.85rem;"></div>
+  `;
+
+  body.querySelector('#refresh-ebay').onclick = async () => {
+    const status = body.querySelector('#ebay-status');
+    status.textContent = 'Fetching last 10 sold listings…';
+    try {
+      const sales = await fetchEbaySold(card.name + (card.set ? ' ' + card.set : ''), apiKey);
+      if (!sales.length) throw new Error('No sold listings found');
+      const avg = calculateWeightedAverage(sales);
+      card.marketPrice = avg;
+      card.lastSales = sales;
+      card.lastUpdated = new Date().toISOString();
+      await saveCard(card);
+      cards = await getAllCards();
+      showCardDetail(id); // refresh modal
+      status.textContent = `Updated: weighted avg $${avg}`;
+    } catch (err) {
+      status.textContent = 'Error: ' + err.message;
+      status.style.color = 'var(--danger)';
+    }
+  };
+  body.querySelector('#edit-card').onclick = () => {
+    modal.classList.add('hidden');
+    currentView = 'add';
+    renderAdd(document.getElementById('app'), card);
+    updateNav();
+  };
+  body.querySelector('#delete-card').onclick = async () => {
+    if (confirm('Delete this card permanently?')) {
+      await deleteCard(id);
+      cards = await getAllCards();
+      modal.classList.add('hidden');
+      render();
+    }
+  };
+
+  modal.classList.remove('hidden');
+}
+
+// ---------- Helpers ----------
+function fileToDataURL(file) {
+  return new Promise((resolve) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.readAsDataURL(file);
+  });
+}
+
+function escapeHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'&#39;'}[c]));
+}
+
+function updateNav() {
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('nav-' + currentView)?.classList.add('active');
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(cards, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `card-collection-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+async function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const text = await file.text();
+  try {
+    const imported = JSON.parse(text);
+    if (!Array.isArray(imported)) throw new Error('Invalid format');
+    for (const c of imported) {
+      delete c.id; // let DB assign new ids
+      await saveCard(c);
+    }
+    cards = await getAllCards();
+    alert(`Imported ${imported.length} cards.`);
+    currentView = 'collection';
+    render();
+  } catch (err) {
+    alert('Import failed: ' + err.message);
+  }
+}
+
+// ---------- Init ----------
+async function init() {
+  await openDB();
+  cards = await getAllCards();
+
+  document.getElementById('nav-collection').onclick = () => { currentView = 'collection'; render(); updateNav(); };
+  document.getElementById('nav-add').onclick = () => { currentView = 'add'; render(); updateNav(); };
+  document.getElementById('nav-settings').onclick = () => { currentView = 'settings'; render(); updateNav(); };
+
+  document.querySelector('.close').onclick = () => document.getElementById('modal').classList.add('hidden');
+  document.getElementById('modal').onclick = (e) => { if (e.target.id === 'modal') e.target.classList.add('hidden'); };
+
+  // Register service worker for offline
+  // Service worker disabled in single-file version
+
+  render();
+}
+
+init();
+</script>
+</body>
+</html>
